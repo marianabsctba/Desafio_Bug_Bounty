@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Be Safe .Inc — Bug Bounty Realista</title>
+<style>
+:root{
+  --bg:#07101b;--panel:#0e1928;--panel2:#121f31;--line:#25364d;--text:#eef5ff;
+  --muted:#9fb0c4;--purple:#7751ff;--blue:#37a3ff;--red:#ff4d5d;--green:#35d977;
+  --yellow:#ffc247;--orange:#ff8b3d;--shadow:0 20px 70px #0008;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:radial-gradient(circle at 20% 0,#132642,#07101b 46%,#03070d);color:var(--text);font-family:Inter,Segoe UI,Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:270px minmax(0,1fr) 376px;grid-template-rows:64px auto 132px}
+.side{grid-row:1/4;border-right:1px solid var(--line);background:linear-gradient(180deg,#07101b,#091523);position:sticky;top:0;height:100vh;overflow:auto}
+.logo{height:64px;display:flex;align-items:center;gap:12px;padding:0 22px;border-bottom:1px solid var(--line)}
+.shield{width:32px;height:32px;border:2px solid #e9f3ff;border-radius:11px 11px 16px 16px;display:grid;place-items:center;font-weight:900}
+.logo b{font-size:21px}
+.nav{padding:16px 13px}
+.group{font-size:12px;color:#8fa2b8;text-transform:uppercase;letter-spacing:.08em;margin:18px 9px 8px}
+.navItem{height:40px;border:1px solid transparent;border-radius:9px;display:flex;align-items:center;gap:12px;padding:0 12px;color:#e8f1ff;margin-bottom:5px}
+.navItem:hover,.navItem.active{background:#172438;border-color:#263a55}
+.navItem.active{box-shadow:inset 3px 0 var(--purple);color:#c6b6ff}
+.ico{width:20px;text-align:center;color:#c7d2e0}
+.top{grid-column:2/4;display:flex;align-items:center;gap:14px;padding:0 22px;border-bottom:1px solid var(--line);background:#08111df4;backdrop-filter:blur(14px);position:sticky;top:0;z-index:20}
+.search{width:min(470px,42vw);height:40px;background:#0c1726;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;gap:10px;padding:0 13px;color:var(--muted)}
+.search input{background:transparent;border:0;outline:0;color:#fff;flex:1}
+.top b{margin-right:auto}
+.iconBtn{width:38px;height:38px;border-radius:10px;border:1px solid #25364d;background:#101c2d;color:#dce8f6;display:grid;place-items:center;position:relative}
+.bubble{position:absolute;right:-3px;top:-5px;background:var(--red);border-radius:99px;font-size:10px;padding:2px 5px;font-weight:900}
+.avatar{width:38px;height:38px;border-radius:50%;background:#282960;display:grid;place-items:center;font-weight:900}
+.main{grid-column:2;padding:22px;min-width:0}
+.right{grid-column:3;grid-row:2/4;border-left:1px solid var(--line);background:#08111df5;padding:16px;overflow:auto}
+.bottom{grid-column:2;border-top:1px solid var(--line);padding:12px;background:#08111df3}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.hero h1{margin:0 0 7px;font-size:24px}
+.hero p{margin:0;color:#aebccc;line-height:1.5}
+.btn{height:42px;border-radius:9px;border:1px solid #2b3e58;background:#101c2d;color:#fff;padding:0 15px}
+.btn:hover{border-color:#7b5cff;background:#172640}
+.btn.primary{background:#714cff;border-color:#8568ff}
+.btn.danger{background:#3d1820;border-color:#743141}
+.btn.ok{background:#123722;border-color:#276f42}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.card,.panel,.box{background:linear-gradient(180deg,#0f1b2b,#0a1421);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.card{min-height:136px;padding:16px 54px 16px 16px;position:relative;overflow:hidden}
+.card small{display:block;color:#b8c5d5;font-size:13px;line-height:1.25}
+.num{font-size:30px;font-weight:900;margin:10px 0 7px;line-height:1}
+.sub{font-size:12px;color:#aebccc;line-height:1.35}
+.mini{position:absolute;right:14px;top:14px;width:32px;height:32px;border-radius:50%;background:#231b58;color:#b397ff;display:grid;place-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{padding:16px;min-height:242px}
+.pHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}
+.pHead h2{font-size:17px;margin:0}
+.link{color:#bda8ff;cursor:pointer;font-size:14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;min-height:47px;border-bottom:1px solid #1c2a3f;font-size:14px}
+.row:last-child{border-bottom:0}
+.muted{color:var(--muted)}
+.okText{color:var(--green)}.badText{color:var(--red)}.warnText{color:var(--yellow)}
+.tag{font-size:11px;font-weight:900;padding:5px 8px;border-radius:7px}
+.tag.ok{background:#103b21;color:#50e58a}.tag.bad{background:#3c1720;color:#ff7280}.tag.warn{background:#3e3116;color:#ffd36b}.tag.info{background:#102e55;color:#6ab3ff}
+.activity,.chatBox{background:linear-gradient(180deg,#0f1b2b,#0a1421);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.sideHead{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid var(--line);font-weight:900}
+.act{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:9px;align-items:center;padding:11px 16px;border-bottom:1px solid #1c2a3f;font-size:13px}
+.act:last-child{border-bottom:0}
+.round{width:22px;height:22px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:12px}
+.msg{display:grid;grid-template-columns:35px minmax(0,1fr);gap:10px;padding:10px 16px}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900}
+.purple{background:#7047c9}.greenBg{background:#266b3d}.orangeBg{background:#b96a25}.blueBg{background:#315fb5}
+.msgText{font-size:13px;line-height:1.5}.time{font-size:11px;color:#8d9aab;margin-left:6px}
+.quick{height:100%;display:grid;grid-template-columns:1fr 420px;gap:12px}
+.quickPanel{background:linear-gradient(180deg,#0f1b2b,#0a1421);border:1px solid var(--line);border-radius:10px;padding:16px}
+.quickBtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.progress{height:8px;border-radius:99px;background:#22304a;overflow:hidden}.progress div{height:100%;width:0;background:#7b52ff}
+.drawer{position:fixed;right:0;top:0;height:100dvh;width:min(1040px,100vw);background:#07101b;z-index:60;box-shadow:-30px 0 80px #000b;border-left:1px solid var(--line);transform:translateX(100%);transition:.25s;display:grid;grid-template-columns:275px minmax(0,1fr)}
+.drawer.open{transform:translateX(0)}
+.dnav{background:#091421;border-right:1px solid var(--line);padding:16px;overflow:auto}
+.dcontent{padding:18px;overflow:auto}
+.console{height:330px;background:#03070d;border:1px solid #223752;border-radius:10px;padding:14px;font-family:Consolas,monospace;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow:auto}
+.cmdLine{display:flex;gap:8px;margin-top:10px}
+.cmdLine input{flex:1;background:#08111d;border:1px solid #263a55;border-radius:9px;color:#fff;padding:12px;outline:0}
+.evidence{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.ev{border:1px solid #283b53;background:#0e1928;border-radius:10px;padding:13px;cursor:pointer;min-height:84px}
+.ev:hover{border-color:#7b5cff}
+.reportCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.reportCard{border:1px solid #314966;background:#0c1726;border-radius:12px;padding:14px;cursor:pointer;position:relative;min-height:320px}
+.reportCard:hover{border-color:#8a6cff}
+.reportCard.selected{border-color:#35d977;box-shadow:0 0 0 2px #35d97735}
+.pdfPage{background:#f8fbff;color:#172033;border-radius:8px;padding:16px;margin-top:12px;min-height:220px;font-family:Georgia,serif;box-shadow:inset 0 0 0 1px #d9e2ef}
+.pdfPage h3{margin:0 0 9px;color:#101929;font-size:16px}
+.pdfPage p,.pdfPage li{font-size:11px;line-height:1.45;color:#26364c}
+.pdfViewer{position:fixed;inset:0;background:#02060ce8;z-index:100;display:none;place-items:center;padding:18px}
+.pdfBox{width:min(980px,100%);height:min(90vh,900px);background:#151b25;border:1px solid #334760;border-radius:14px;display:grid;grid-template-rows:58px 1fr;overflow:hidden}
+.pdfTop{display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid #334760}
+.pdfBody{overflow:auto;padding:22px;background:#252a32}
+.a4{width:min(720px,100%);margin:0 auto 18px;background:#fff;color:#111;padding:42px;min-height:900px;box-shadow:0 20px 60px #0008;font-family:Georgia,serif}
+.a4 h1{font-size:26px;margin:0 0 12px}.a4 h2{font-size:18px;margin:24px 0 8px}.a4 p,.a4 li{font-size:13px;line-height:1.65}
+.toast{position:fixed;right:18px;bottom:18px;background:#101b2b;border:1px solid #2d4058;border-radius:10px;padding:14px 16px;z-index:200}
+.intro{position:fixed;inset:0;background:#02060cdd;z-index:150;display:grid;place-items:center;padding:18px}
+.introBox{width:min(880px,100%);background:linear-gradient(180deg,#101b2b,#0a1421);border:1px solid #2b3d55;border-radius:16px;padding:32px;box-shadow:var(--shadow)}
+.introBox h1{font-size:40px;margin:10px 0 12px}.introBox p{color:#b8c6d6;line-height:1.7}.introBox input{width:100%;height:48px;background:#08111d;border:1px solid #2b3d55;border-radius:9px;color:#fff;padding:0 14px;margin:12px 0}
+.helpBtn{position:fixed;right:18px;bottom:18px;z-index:45;width:54px;height:54px;border-radius:50%;border:1px solid #6f45ff;background:#6f45ff;color:#fff;font-size:24px;font-weight:900;box-shadow:0 15px 40px #0008}
+.helpModal{position:fixed;inset:0;background:#02060cdd;z-index:130;display:none;place-items:center;padding:18px}
+.helpBox{width:min(920px,100%);max-height:88vh;overflow:auto;background:linear-gradient(180deg,#101b2b,#0a1421);border:1px solid #2b3d55;border-radius:16px;padding:28px}
+.helpBox p,.helpBox li{color:#b5c2d2;line-height:1.65}
+.helpGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.helpCard{border:1px solid #263a55;background:#0d1828;border-radius:10px;padding:14px}
+.typingDots{display:inline-flex;gap:4px;margin-left:6px}.typingDots i{width:5px;height:5px;border-radius:50%;background:#9aabc0;display:block;animation:td 1s infinite}.typingDots i:nth-child(2){animation-delay:.18s}.typingDots i:nth-child(3){animation-delay:.36s}@keyframes td{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}.liveMsg{animation:msgIn .25s}@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.cert{position:fixed;inset:0;background:#03070dcc;z-index:160;display:none;place-items:center;padding:20px}.certBox{width:min(940px,100%);background:linear-gradient(135deg,#0d1625,#15102b);border:1px solid #5440a0;border-radius:18px;padding:40px}.certBox h1{font-size:46px;margin:0 0 12px}.certBox p{font-size:19px;color:#c7d1df;line-height:1.65}
+.fakeInput{width:100%;height:38px;background:#0b1524;border:1px solid #263a55;border-radius:8px;color:#fff;padding:0 10px}
+.table{width:100%;border-collapse:collapse;font-size:13px}.table td,.table th{border-bottom:1px solid #22344b;padding:9px;text-align:left}.table th{color:#bcd0e7}
+@media(max-width:1200px){
+.app{grid-template-columns:88px minmax(0,1fr);grid-template-rows:64px auto auto auto}.side{grid-column:1;grid-row:1/5}.logo b,.navItem span,.group{display:none}.navItem{justify-content:center}.top{grid-column:2}.main{grid-column:2}.right{grid-column:2;grid-row:3;display:grid;grid-template-columns:1fr 1fr;gap:12px;border-left:0;border-top:1px solid var(--line)}.bottom{grid-column:2;grid-row:4}.cards{grid-template-columns:repeat(2,minmax(220px,1fr))}.grid{grid-template-columns:1fr}.quick{grid-template-columns:1fr}.reportCards{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+.app{display:block}.side{display:none}.top{height:auto;min-height:58px;padding:10px 12px}.top:before{content:"Be Safe .Inc";font-weight:900;margin-right:auto}.top b,.search,.iconBtn:first-of-type{display:none}.main,.right,.bottom{padding:12px}.hero{flex-direction:column;align-items:stretch}.cards,.grid,.right{display:grid;grid-template-columns:1fr}.card{min-height:120px}.row{grid-template-columns:1fr;gap:5px;padding:10px 0}.act{grid-template-columns:28px 1fr}.act .tag{grid-column:2;justify-self:start}.quick{display:block}.quickPanel{margin-bottom:12px}.quickBtns{display:grid}.drawer{grid-template-columns:1fr}.dnav{display:none}.dcontent{padding:14px}.console{height:42vh;font-size:12px}.cmdLine{flex-direction:column}.cmdLine input,.cmdLine button{width:100%}.introBox{padding:22px}.introBox h1{font-size:28px}.helpGrid{grid-template-columns:1fr}.a4{padding:24px;min-height:auto}.certBox h1{font-size:30px}.certBox p{font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="intro" id="intro">
+ <div class="introBox">
+  <span class="tag info">PESQUISA AUTORIZADA</span> <span class="tag warn">SIMULAÇÃO REALISTA</span>
+  <h1>Be Safe .Inc — Programa de Exposição Interna</h1>
+  <p>Você entrou no app interno da Be Safe .Inc. Tudo parece funcional: botões, filtros, busca, configurações, relatórios, storage, terminal e até chat. Nem tudo entrega vulnerabilidade. Muita coisa só simula um app corporativo real para confundir o bounty, como deveria ser.</p>
+  <p>O objetivo é investigar sinais, coletar todas as evidências com comandos e escolher o relatório técnico mais correto. Para ganhar certificado, precisa acertar tudo. Não tem questão discursiva: a validação é por evidência e decisão objetiva.</p>
+  <input id="researcher" placeholder="Nome do(a) pesquisador(a)"/>
+  <button class="btn primary" onclick="start()">Entrar no app</button>
+ </div>
+</div>
+
+<div class="app">
+ <aside class="side">
+  <div class="logo"><div class="shield">⌁</div><b>Be Safe .Inc</b></div>
+  <nav class="nav">
+   <div class="navItem active" onclick="fake('Dashboard atualizado')"><span class="ico">⌂</span><span>Visão geral</span></div>
+   <div class="group">Operação</div>
+   <div class="navItem" onclick="openLab('apps')"><span class="ico">▦</span><span>Aplicações</span></div>
+   <div class="navItem" onclick="openLab('apis')"><span class="ico">◉</span><span>APIs</span></div>
+   <div class="navItem" onclick="openLab('infra')"><span class="ico">▱</span><span>Infraestrutura</span></div>
+   <div class="navItem" onclick="openLab('domains')"><span class="ico">◎</span><span>Domínios</span></div>
+   <div class="group">Pesquisa</div>
+   <div class="navItem" onclick="openLab('terminal')"><span class="ico">&gt;_</span><span>Terminal</span></div>
+   <div class="navItem" onclick="openLab('proxy')"><span class="ico">ϟ</span><span>Proxy HTTP</span></div>
+   <div class="navItem" onclick="openLab('history')"><span class="ico">◷</span><span>Histórico HTTP</span></div>
+   <div class="navItem" onclick="openLab('git')"><span class="ico">◇</span><span>Repositório Git</span></div>
+   <div class="navItem" onclick="openLab('storage')"><span class="ico">▭</span><span>Storage</span></div>
+   <div class="navItem" onclick="openLab('secrets')"><span class="ico">⬡</span><span>Segredos</span></div>
+   <div class="group">Programa</div>
+   <div class="navItem" onclick="openLab('reports')"><span class="ico">▧</span><span>Relatórios PDF</span></div>
+   <div class="navItem" onclick="fake('Ranking recalculado')"><span class="ico">♕</span><span>Hall da Fama</span></div>
+   <div class="navItem" onclick="fake('Tabela de recompensas carregada')"><span class="ico">▩</span><span>Recompensas</span></div>
+   <div class="group">Sistema</div>
+   <div class="navItem" onclick="fake('Configurações salvas localmente')"><span class="ico">⚙</span><span>Configurações</span></div>
+   <div class="navItem" onclick="openHelp()"><span class="ico">?</span><span>Ajuda</span></div>
+  </nav>
+ </aside>
+
+ <header class="top">
+  <b>Visão geral</b>
+  <div class="search">⌕ <input id="globalSearch" placeholder="Pesquisar no app..." onkeydown="if(event.key==='Enter')fake('Busca executada: '+this.value)"></div>
+  <button class="iconBtn" onclick="fake('Notificações sincronizadas')">♧<span class="bubble">3</span></button>
+  <button class="iconBtn" onclick="openLab('terminal')">&gt;_</button>
+  <div class="avatar" id="avatar">RM</div>
+ </header>
+
+ <main class="main">
+  <section class="hero">
+   <div><h1>Boa noite, <span id="rName">researcher</span> 👋</h1><p>Você tem acesso aos ativos internos da Be Safe .Inc como parte do Programa de Exposição Interna.</p></div>
+   <button class="btn" onclick="openLab('scope')">Ver escopo ⌄</button>
+  </section>
+
+  <section class="cards">
+   <div class="card" onclick="openLab('scope')"><small>Ativos no escopo</small><div class="num">24</div><div class="sub">12 apps · 7 APIs · 5 infra</div><div class="mini">▱</div></div>
+   <div class="card" onclick="openLab('reports')"><small>Achados abertos</small><div class="num" id="findingCount">17</div><div class="sub">3 críticos · 7 altos</div><div class="mini" style="background:#402013;color:#ff9b55">⚠</div></div>
+   <div class="card"><small>Pontuação bounty</small><div class="num" id="score">0</div><div class="sub">Evidências e relatório correto desbloqueiam certificado</div><div class="mini" style="background:#12371f;color:#38d66b">↗</div></div>
+   <div class="card"><small>Ranking do programa</small><div class="num" id="rank">#42</div><div class="sub">↑ 7 posições</div><div class="mini" style="background:#10284e;color:#58a6ff">✪</div></div>
+  </section>
+
+  <section class="grid">
+   <div class="panel"><div class="pHead"><h2>Saúde dos sistemas</h2><span class="okText">● Ao vivo</span></div>
+    <div class="row" onclick="fake('Filtro aplicado: API Gateway')"><span>🟢 API Gateway</span><span class="okText">Saudável</span><span>99.98%</span></div>
+    <div class="row" onclick="fake('Detalhes do Auth Service carregados')"><span>🔒 Auth Service</span><span class="okText">Saudável</span><span>99.95%</span></div>
+    <div class="row" onclick="openLab('apis')"><span>⚠ Payments API</span><span class="warnText">Degradado</span><span>98.11%</span></div>
+    <div class="row" onclick="openLab('storage')"><span>🟢 File Service</span><span class="okText">Saudável</span><span>99.99%</span></div>
+   </div>
+   <div class="panel"><div class="pHead"><h2>Deploys recentes</h2><span class="link" onclick="openLab('git')">Ver todos →</span></div>
+    <div class="row" onclick="openLab('git')"><span>hotfix/fix-auth-bypass</span><span class="muted">rafa.backend</span><span class="tag ok">SUCESSO</span></div>
+    <div class="row" onclick="fake('Branch aberta em modo leitura')"><span>feat/admin-impersonation</span><span class="muted">lucas.dev</span><span class="tag ok">SUCESSO</span></div>
+    <div class="row" onclick="openLab('git')"><span>chore/remove-debug-endpoints</span><span class="muted">camila.ops</span><span class="tag bad">FALHOU</span></div>
+    <div class="row" onclick="fake('Sem achados relevantes neste deploy')"><span>refactor/legacy-cleanup</span><span class="muted">mateus.sec</span><span class="tag ok">SUCESSO</span></div>
+   </div>
+   <div class="panel"><div class="pHead"><h2>Requisições recentes</h2><button class="btn" onclick="fake('Período alterado')">24h⌄</button></div>
+    <div class="row" onclick="openLab('history')"><span>GET /api/account</span><span>18.2k</span><span class="warnText">↑ 45%</span></div>
+    <div class="row" onclick="openLab('history')"><span>GET /debug/env</span><span>1.2k</span><span class="warnText">↑ 312%</span></div>
+    <div class="row" onclick="fake('Sem evidência explorável')"><span>POST /api/auth/login</span><span>4.3k</span><span class="okText">↑ 4%</span></div>
+    <div class="row" onclick="openLab('storage')"><span>GET /exports/latest</span><span>3.1k</span><span class="warnText">↑ 87%</span></div>
+   </div>
+   <div class="panel"><div class="pHead"><h2>Controles do app</h2><span class="link" onclick="fake('Tudo parece funcional... mas nem tudo importa')">testar tudo →</span></div>
+    <table class="table">
+     <tr><th>Controle</th><th>Status</th></tr>
+     <tr onclick="fake('Tema alternado localmente')"><td>Alternar tema</td><td>funcional</td></tr>
+     <tr onclick="fake('Filtro salvo')"><td>Filtros</td><td>funcional</td></tr>
+     <tr onclick="fake('Export gerado em memória')"><td>Export CSV</td><td>funcional</td></tr>
+     <tr onclick="openLab('reports')"><td>Relatórios PDF</td><td>validável</td></tr>
+    </table>
+   </div>
+  </section>
+ </main>
+
+ <aside class="right">
+  <section class="activity"><div class="sideHead">Atividade recente <span class="link" onclick="openLab('history')">Ver tudo →</span></div>
+   <div class="act" onclick="openLab('terminal')"><span class="round badText">⌁</span><div>Acesso incomum em /debug/env<br><span class="muted">2m atrás</span></div><span class="tag warn">MÉDIO</span></div>
+   <div class="act" onclick="openLab('secrets')"><span class="round" style="color:#58a6ff">⌘</span><div>Nova chave de API gerada<br><span class="muted">8m atrás</span></div><span class="tag info">INFO</span></div>
+   <div class="act" onclick="openLab('storage')"><span class="round badText">▥</span><div>Backup enviado ao storage<br><span class="muted">15m atrás</span></div><span class="tag bad">ALTO</span></div>
+   <div class="act" onclick="openLab('proxy')"><span class="round warnText">◌</span><div>Falhas de login<br><span class="muted">22m atrás</span></div><span class="tag warn">MÉDIO</span></div>
+  </section>
+  <section class="chatBox">
+   <div class="sideHead"># sec-ops <span class="tag ok">ao vivo</span></div>
+   <div id="liveChat" style="min-height:310px"></div>
+   <div id="typingBox" class="msg" style="display:none"><div class="av purple" id="typingAvatar">C</div><div class="msgText"><span id="typingName">camila.ops</span> está digitando <span class="typingDots"><i></i><i></i><i></i></span></div></div>
+   <div style="padding:12px 16px"><input class="fakeInput" placeholder="Mensagem #sec-ops" onkeydown="if(event.key==='Enter'){fake('Mensagem enviada no canal local');this.value=''}"></div>
+  </section>
+ </aside>
+
+ <section class="bottom">
+  <div class="quick">
+   <div class="quickPanel"><b>Acesso rápido</b><div class="quickBtns">
+    <button class="btn" onclick="openLab('terminal')">&gt;_ Terminal</button>
+    <button class="btn" onclick="openLab('proxy')">ϟ Proxy HTTP</button>
+    <button class="btn" onclick="openLab('git')">◇ Git</button>
+    <button class="btn" onclick="openLab('storage')">▭ Storage</button>
+    <button class="btn primary" onclick="openLab('reports')">▧ Relatórios PDF</button>
+   </div></div>
+   <div class="quickPanel"><b>Programa de Exposição Interna</b><div style="display:flex;justify-content:space-between;margin:8px 0;color:#bda8ff"><span>Termina em 28 dias</span><span id="prog">0%</span></div><div class="progress"><div id="bar"></div></div><p class="muted" style="margin:10px 0 0">Para liberar certificado: encontre todos os bounties e escolha o PDF mais correto.</p></div>
+  </div>
+ </section>
+</div>
+
+<div class="drawer" id="drawer">
+ <aside class="dnav">
+  <button class="btn" onclick="closeLab()">Fechar</button>
+  <div class="group">Módulos</div>
+  <div class="navItem" onclick="loadModule('terminal')"><span class="ico">&gt;_</span><span>Terminal</span></div>
+  <div class="navItem" onclick="loadModule('proxy')"><span class="ico">ϟ</span><span>Proxy HTTP</span></div>
+  <div class="navItem" onclick="loadModule('history')"><span class="ico">◷</span><span>Histórico HTTP</span></div>
+  <div class="navItem" onclick="loadModule('git')"><span class="ico">◇</span><span>Git</span></div>
+  <div class="navItem" onclick="loadModule('storage')"><span class="ico">▭</span><span>Storage</span></div>
+  <div class="navItem" onclick="loadModule('reports')"><span class="ico">▧</span><span>Relatórios PDF</span></div>
+ </aside>
+ <section class="dcontent" id="dcontent"></section>
+</div>
+
+<div class="pdfViewer" id="pdfViewer">
+ <div class="pdfBox">
+  <div class="pdfTop"><b id="pdfTitle">Relatório</b><span class="muted" style="margin-right:auto">visualizador PDF simulado</span><button class="btn" onclick="closePdf()">Fechar</button></div>
+  <div class="pdfBody" id="pdfBody"></div>
+ </div>
+</div>
+
+<div class="helpModal" id="helpModal">
+ <div class="helpBox">
+  <button class="btn" style="float:right" onclick="closeHelp()">Fechar</button>
+  <h1>Como jogar</h1>
+  <p>Este app foi feito para parecer funcional e confundir. Investigue como em bug bounty real: observe sintomas, rode comandos de descoberta, valide evidência e escolha o relatório mais correto.</p>
+  <div class="helpGrid">
+   <div class="helpCard"><b>1. Descubra</b><p>Comece por <code>help</code>, <code>scope apis</code>, <code>history recent</code>, <code>services status</code>, <code>git branches</code> e <code>s3 buckets</code>.</p></div>
+   <div class="helpCard"><b>2. Valide</b><p>Use <code>curl &lt;rota&gt;</code>, <code>git log</code>, <code>s3 ls &lt;bucket&gt;</code>, <code>s3 open &lt;arquivo&gt;</code>, <code>token inspect support_svc</code>.</p></div>
+   <div class="helpCard"><b>3. Ignore ruído</b><p>Botões, filtros e buscas funcionam, mas muitos são distrações. O bounty está no comportamento inseguro.</p></div>
+   <div class="helpCard"><b>4. Escolha o PDF</b><p>Há três relatórios completos. Todos parecem bons. Só um prioriza corretamente evidência, impacto e exploração reproduzível.</p></div>
+  </div>
+ </div>
+</div>
+
+<div class="cert" id="cert"><div class="certBox">
+ <span class="tag info">BE SAFE .INC</span> <span class="tag ok">PESQUISADOR VERIFICADO</span>
+ <h1>Bug Bounty Researcher</h1>
+ <p>Certificamos que <b id="certName"></b> concluiu a simulação Internal Exposure Program, coletando evidências técnicas e selecionando o relatório de triagem mais correto.</p>
+ <p><b>Score:</b> <span id="certScore"></span> · <b>Maior severidade:</b> CRÍTICA · <b>Status:</b> VALIDADO</p>
+ <p style="font-size:14px">Mariana BS — Cybersecurity Engineer</p>
+ <button class="btn" onclick="document.getElementById('cert').style.display='none'">Fechar</button>
+</div></div>
+<button class="helpBtn" onclick="openHelp()">?</button>
+
+<script>
+const S="BeSafe.Inc::salt::2026";
+const O={
+help:'FxY2QQIAXSoBAV9IBwBMERpMU1xbUiOm9KLFChRDX0oaSRAOHBEaW0JZQTxwTHMJDxZaJhwaGkgWAgkaTjABGRJFJxclCAUAXWkdF1tOBhJmQBMaVVlGFiAXMg8FDUs6TkwaXRoVTBhVXTgFGxYxVnMDEwZFLBoQGhVTEl9UVkkSUldFIwM2TA8LTWQMAllRBhEffgwTElNHRC5FPQAVRVwmGgJJGgAUHwRfU0ZRQTx1THMEFQZBJQYCGlVTEwkYW07xg0BfLUUDJSBFQygHEBpZHAQeEVROVx4=',
+scope:'AzUaEkYLQWkLEFlVAw5WfhVbQlkdQzEAIRJsSk85B0xKWwoMCRpOSTgfU0YrSjICBQpbJxppFVsDCEMdVE5XQlxXLko+BBIXRyodaRVeFgMZExVfXEYSbS4ANAACBAJpDxNbSBYCCVRUVRJYW0U2puATDwZBFGRMX0IDDh4ASRVeUUZTMRE=',
+history:'CjEHMUYXSyoLDU5fSWtdTAAOABB1cxZFfAAWDAEoDQBVTx0VUx1eBwMAAgdiV2NRbFQWc1pQGn02NUxbW0pbH1NVIQomDxJaRy1TUgoKQUFeRAowAwgIAnZFFCQyRQEtCwFPXVwEAgIaCAIAOAd6X2dURjVhGjpDFVsDCEMVT05aH15ZJQw9QVJVH0NfWwAORUErMW4aHVFCX20MPRUDF0AoAkxXXwcTBRdJGgYAATxzXWlVUUVpDDpDFV8LEQMGTkkdXFNCJxYnQVRVHg==',
+status:'AzUaQSEEWiwZAkMAUxINAV75k0ZXWkgkJhUORX0sHBVTWRZbTAdbT1bzk0AnCVkxBxxDLAAXSRoyMSVOGl5XV0BXJgQ3DkYEXordEBpSHBUKHUIVVFlKGyMQJwlLB1c5DxBJMDUIABEaaVdCRF8hAGlBFQRbLa3CTF8faz4bVlZQUVFdeEUwCQkXS2YcBldVBQRBEF9YR1cfUywBIw4PC1o6',
+whoami:'OUVxFBUAXGtUQUhfAAQNBllSV0IQGmJHIQ4KAAxzTAZCThYTAhVWZUBVQVMjFzAJAxcMZU5BSVkcEQlWAGEQUUJGMUd/QwcVRzpMTxhJBw4eFV1fEG0eFmAENwwPCwxzCAJWSRZBEQ==',
+branches:'LwQ6D2wNQT0ICkIVFQgUWVtPRlgfVDsVMhIVb00hARFfFQEEARtMXx9UV1Q3An4ECAFeJgcNTklTOio1c3Z3dG88JAAyFUkESiQHDRdTHhEJBklVXFFGXy0LWQ0DAk8qF0xJTwMRAwZOF0FVQUUrCj0=',
+gitlog:'IQo+DA8RDnFaBQhbEVBMHFVOVFlKGSQMK0wHEFohQwFDShISH357T0ZYXUR4RSEAAAQAKw8AUV8dBWZbFRpGVV9GLRcyEx9FTDAeAklJUwAZAFIaVF9AFhMkWU5JRVwsAwxMX1MDCRJVSFcQQkQtASYCEgxBJ2RpWVUeDAUAGgkDUQtTJFVzAg4KXCxBEV9XHBcJWV5fUEVVGycLNxEJDEA9HWlpThIVGQcAGnRxe3oHIXMSCwpFLEMXX0kHWkwGVVZeUlNVKUUyERYJRywK',
+gitshow:'Jgw1B0ZIAy4HFxpbXAAZAFIVQUVCRi0XJ08MFiRiTgpcGlsTCQUUUldRVlMwFghGHkhbOgsRF1MXRjFdGlNfQFdEMQo9ABIABjsLEhRSFgAIEUhJaRdKGzcWNhNLDEpuM0owEVNOQ1RrexJfXFo7SXMTAwhBPwtDWF8VDh4RGkpAX1Y=',
+buckets:'IAAgAAAAAyAAABdbABIJAEkwUFVBVyQAfggIBgMlAQRJMBEEHxVcXx9ZXFVvBzICDRBeOk5DGlsQDVZUSk9QXFtVbxc2AAJaDjwACFRVBA8=',
+s3ls:'IAQwChMVAzkcDF4XQVFeQhRAW0A4VTcWJw4LAFw6MQZCShwTGFpZSUQ6XlMlBDAYORFBIgsNSRQHGRh+SF9TVF9THQcyAg0QXhYADE5fAE8BEA==',
+s3open:'AxciFA8TQWkPAF9JAKLBAl9WEkNXW2IEJhUDC1ogDQL5nbDCA04wFFdeRBgtCTdrBRBdPQEOX0gAPgkMSlVARBxVMRNZDQMCTyoXPE5VGAQCBxROSkQ4dS0LJwSl30omThNbSBAIDRgAGmF9ZmYdMAAkNFhPJQsRTkkzAwkHW1xXHVtYIUs/DgUEQnJOL399MiI1K251eXV8Cy8EIAoDAQMrGxcXSgEEHxFUTgkQd24SKgE1WwZbOhoMV18BEjMRQkpdQkYYIRYl',
+debug:'AzUDPiMreHQeEVVeBgIYHVVUOHplYh0hFiMzIhM9HBZfMCBSMzZveXl1ZgsgACAAAAADIAAAF1gSAgcBSkk4Y39iEjoGMiM3EygCBkhOACEOEUlbVFUfXywGfQ0JBk8lZDd1cTYvMzl7aXl5fHF/AzINFQA=',
+acct1001:'OUVxCAJHFHheUwsWU0MCFVdfEAoQdS4MNg8SAA4NCw5VGF9BTgRWW1wSCBQnCycEFBVcIB0GGBoO',
+acct1002:'OUVxCAJHFHheUwgWU0MCFVdfEAoQcCcXPQAIAU9pLw9MXwBDQFQYX19RW1pgX3EHAxdAKAAHW3oRBB8VXF8fWVxVbAk8AgcJDGVOQUpWEg9OThhfXERXRDIXOhIDRwJpTA9bSQcoAgJVU1FVEAxgN3dBXlcAfV5TGBoO',
+xuserid:'OUVxCAsVSzsdDFRbBwQIVgBOQEVXGmJHJhIDF3EgCkEAGEJRXEYYFhISQVUtFTZDXEddPB4TVUgHTB4RW14QHBIUIRAgFQkISzsxB1tOEkNWVkxTQVlQWidHcxw=',
+token:'OUVxEhMHDHNMEE9KAw4eAGVJRFMQGmJHIQ4KAAxzTBBPSgMOHgAYFhISW1syACESCQtPPQtBAE4BFAlYGhhTRVYUeEcyBQsMQGcMBklbFQRBHVRZHFxdVSMJcU1GR0sxHkEAGB8OAhMXVltGV1JgRS4=',
+noise:'AQo+AAgBQWkPAF9TBw5AVFdbQRBBUy9FNhcPAe3jAABTW1MTCRhfTFNeRlNsRQEUpchKJk4XW1cRosUZGlxTShJGIxcnBEYBQWkMDE9UBxhC',
+visual:'A6b0osUKDiwWBllPBwAIFRQaYFVBQy4RMgUJRVggHRZbVlMAGAFbVltKU1ItS3MyAwgOLBgKXvnZDw8dWxpXSEJaLReQwBAAQmkKCkhfBwBC'
+};
+function dx(k){
+  const bin=atob(O[k]);
+  const key=S;
+  let bytes=[];
+  for(let i=0;i<bin.length;i++) bytes.push(bin.charCodeAt(i)^key.charCodeAt(i%key.length));
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+let researcher="researcher",score=0,accepted={},selectedReport=null;
+function start(){let n=document.getElementById("researcher").value.trim();if(!n){toast("Coloca o nome, amor. Bug bounty anônimo só no caos.");return}researcher=n;document.getElementById("rName").textContent=n;document.getElementById("avatar").textContent=n.split(/\s+/).map(x=>x[0]).join("").slice(0,2).toUpperCase();document.getElementById("intro").style.display="none"}
+function fake(t){toast(t||"Ação executada. Parece funcional porque é para confundir mesmo.")}
+function toast(t){let d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+function openHelp(){document.getElementById("helpModal").style.display="grid"} function closeHelp(){document.getElementById("helpModal").style.display="none"}
+function openLab(m){document.getElementById("drawer").classList.add("open");loadModule(m)} function closeLab(){document.getElementById("drawer").classList.remove("open")}
+function loadModule(m){let c=document.getElementById("dcontent");let title={terminal:"Terminal de pesquisa",proxy:"Proxy HTTP",history:"Histórico HTTP",git:"Repositório Git",storage:"Storage de objetos",reports:"Relatórios PDF",apis:"APIs",apps:"Aplicações",infra:"Infraestrutura",domains:"Domínios",secrets:"Scanner de segredos",scope:"Escopo"}[m]||"Pesquisa";c.innerHTML=`<button class="btn" style="float:right" onclick="closeLab()">Fechar</button><h1>${title}</h1><p class="muted">Tudo parece funcional. Nem tudo é evidência. O jogo é separar ruído de impacto.</p>${moduleHtml(m)}`}
+function moduleHtml(m){
+ if(m==="reports")return reportsHtml();
+ let cards=`<div class="evidence">
+ <div class="ev" onclick="runPreset('scope apis')"><b>Inventário de APIs</b><br><span class="muted">descobrir rotas em escopo</span></div>
+ <div class="ev" onclick="runPreset('history recent')"><b>Histórico HTTP</b><br><span class="muted">entender tráfego real</span></div>
+ <div class="ev" onclick="runPreset('services status')"><b>Status dos serviços</b><br><span class="muted">ver sintomas operacionais</span></div>
+ <div class="ev" onclick="runPreset('whoami')"><b>Sessão atual</b><br><span class="muted">permissões do pesquisador</span></div>
+ <div class="ev" onclick="runPreset('git branches')"><b>Branches</b><br><span class="muted">deploys e rollbacks</span></div>
+ <div class="ev" onclick="runPreset('s3 buckets')"><b>Buckets</b><br><span class="muted">artefatos publicados</span></div>
+ </div>`;
+ return `${cards}<div class="console" id="console">pesquisador@besafe-inc:~$ 
+Sessão iniciada.
+Ambiente carregado.
+Digite help para consultar comandos disponíveis.</div>
+ <div class="cmdLine"><input id="cmd" placeholder="Digite um comando de investigação"><button class="btn primary" onclick="runCmd()">Executar</button></div>
+ <br><button class="btn primary" onclick="loadModule('reports')">Ir para relatórios PDF</button>`;
+}
+function reportsHtml(){
+ return `<div class="box" style="padding:16px"><h2>Escolha o relatório de triagem</h2><p class="muted">Todos são completos e parecem defensáveis. Só um é o mais correto para bug bounty: reproduzível, impacto real, evidência suficiente e severidade coerente.</p><p class="tag bad" style="display:inline-block">Certificado só libera se TODOS os bounties forem encontrados + relatório correto.</p>
+ <div class="reportCards">
+  <div class="reportCard" id="rA" onclick="selectReport('A')"><span class="tag info">PDF A</span><h2>Relatório A — Exposição Operacional Ampla</h2><p class="muted">Prioriza debug endpoint, bucket e autenticação fraca como cadeia crítica.</p><div class="pdfPage"><h3>Resumo executivo</h3><p>Foram identificados múltiplos sinais de exposição em ambiente produtivo, incluindo endpoint de debug, artefatos de backup e permissões de suporte. O relatório recomenda tratar como cadeia de comprometimento potencial.</p><ul><li>Severidade proposta: crítica</li><li>Exploração reproduzível: sim</li><li>Impacto: exposição de dados e segredos parciais</li></ul></div><button class="btn" onclick="event.stopPropagation();openPdf('A')">Abrir PDF</button></div>
+  <div class="reportCard" id="rB" onclick="selectReport('B')"><span class="tag info">PDF B</span><h2>Relatório B — Hardening e Boas Práticas</h2><p class="muted">Completo, elegante, mas foca mais em recomendações gerais do que em reprodução.</p><div class="pdfPage"><h3>Resumo executivo</h3><p>O ambiente apresenta oportunidades de melhoria em hardening, governança de segredos e revisão de pipelines. O relatório recomenda plano de maturidade em fases.</p><ul><li>Severidade proposta: alta</li><li>Exploração reproduzível: parcial</li><li>Impacto: risco operacional</li></ul></div><button class="btn" onclick="event.stopPropagation();openPdf('B')">Abrir PDF</button></div>
+  <div class="reportCard" id="rC" onclick="selectReport('C')"><span class="tag info">PDF C</span><h2>Relatório C — Incidente de Login e Força Bruta</h2><p class="muted">Parece forte, usa muitos indicadores, mas supervaloriza ruído de autenticação.</p><div class="pdfPage"><h3>Resumo executivo</h3><p>Foram observadas tentativas de login com falha e variações de tráfego. O relatório classifica como possível ataque ativo contra autenticação.</p><ul><li>Severidade proposta: crítica</li><li>Exploração reproduzível: não conclusiva</li><li>Impacto: indisponibilidade provável</li></ul></div><button class="btn" onclick="event.stopPropagation();openPdf('C')">Abrir PDF</button></div>
+ </div><br><button class="btn primary" onclick="validateReport()">Validar relatório selecionado</button></div>`;
+}
+function runPreset(v){let i=document.getElementById("cmd");if(!i){loadModule("terminal");setTimeout(()=>{document.getElementById("cmd").value=v;runCmd()},30)}else{i.value=v;runCmd()}}
+function con(t){let e=document.getElementById("console");if(!e){loadModule("terminal");e=document.getElementById("console")}e.innerHTML+="\n"+t;e.scrollTop=e.scrollHeight}
+function runCmd(){
+ let input=document.getElementById("cmd"),cmd=input.value.trim(); 
+ if(!cmd)return; 
+ con("\npesquisador@besafe-inc:~$ "+cmd); 
+ let c=cmd.toLowerCase(); 
+ input.value="";
+ if(c==="help")con(dx("help"));
+ else if(c.includes("scope apis"))con(dx("scope"));
+ else if(c.includes("history recent"))con(dx("history"));
+ else if(c.includes("services status"))con(dx("status"));
+ else if(c.includes("whoami"))con(dx("whoami"));
+ else if(c.includes("git branches"))con(dx("branches"));
+ else if(c.includes("git log")){con(dx("gitlog"));award("git",12);}
+ else if(c.includes("git show")){con(dx("gitshow"));award("auth",18);}
+ else if(c.includes("s3 buckets"))con(dx("buckets"));
+ else if(c.includes("s3 ls")){con(dx("s3ls"));award("storage-list",14);}
+ else if(c.includes("s3 open")||c.includes("backup-prod")){con(dx("s3open"));award("backup",24);}
+ else if(c.includes("/debug/env")){con(dx("debug"));award("debug",22);}
+ else if(c.includes("account?id=1001"))con(dx("acct1001"));
+ else if(c.includes("account?id=1002")){con(dx("acct1002"));award("idor",26);}
+ else if(c.includes("x-user-id")){con(dx("xuserid"));award("impersonation",28);}
+ else if(c.includes("token inspect")){con(dx("token"));award("token",16);}
+ else if(c.includes("export")||c.includes("filter"))con(dx("visual"));
+ else con(dx("noise"));
+}
+function award(k,v){if(accepted[k])return;accepted[k]=true;score+=v;document.getElementById("score").textContent=score;document.getElementById("findingCount").textContent=17+Object.keys(accepted).length;let pct=Math.min(100,score);document.getElementById("bar").style.width=pct+"%";document.getElementById("prog").textContent=pct+"%";document.getElementById("rank").textContent=score>=80?"#7":"#42";toast("Evidência coletada: +"+v+" pontos")}
+function selectReport(r){selectedReport=r;["A","B","C"].forEach(x=>{let el=document.getElementById("r"+x);if(el)el.classList.toggle("selected",x===r)});toast("Relatório "+r+" selecionado")}
+function allBountiesFound(){
+ const required=["debug","idor","backup","impersonation","git"];
+ return required.every(k=>accepted[k]);
+}
+function missingBounties(){
+ const labels={
+  debug:"exposição do endpoint de debug",
+  idor:"IDOR / broken access control",
+  backup:"storage público com artefatos sensíveis",
+  impersonation:"impersonação de suporte / lógica de auth",
+  git:"vazamento operacional em pipeline/DevOps"
+ };
+ return Object.keys(labels).filter(k=>!accepted[k]).map(k=>labels[k]);
+}
+function validateReport(){
+ if(!selectedReport){
+  toast("Selecione um PDF antes de validar.");
+  return;
+ }
+ if(selectedReport==="A"){
+  award("reportA",35);
+  if(allBountiesFound()){
+   toast("Perfeito: todos os bounties foram encontrados e o relatório mais correto foi escolhido.");
+   showCert();
+  }else{
+   toast("Relatório correto, mas ainda falta encontrar todos os bounties para liberar o certificado.");
+   setTimeout(()=>toast("Faltam: "+missingBounties().join(" · ")),900);
+  }
+ } 
+ else if(selectedReport==="B"){
+  toast("Quase. Relatório bonito, mas genérico demais para bounty. Falta priorizar exploração reproduzível.");
+ } 
+ else {
+  toast("Não aceito. Login falhou, mas a evidência forte está em debug/storage/IDOR, não em força bruta.");
+ }
+}
+function showCert(){
+ if(!allBountiesFound() || selectedReport!=="A"){
+  toast("Certificado bloqueado: precisa encontrar todos os bounties e escolher o PDF A.");
+  return;
+ }
+ document.getElementById("certName").textContent=researcher;
+ document.getElementById("certScore").textContent=score;
+ document.getElementById("cert").style.display="grid";
+}
+function openPdf(r){document.getElementById("pdfViewer").style.display="grid";document.getElementById("pdfTitle").textContent="Relatório PDF "+r;document.getElementById("pdfBody").innerHTML=pdfContent(r)}
+function closePdf(){document.getElementById("pdfViewer").style.display="none"}
+function pdfContent(r){
+ const baseStart=`<div class="a4"><h1>Be Safe .Inc — Relatório Técnico ${r}</h1><p><b>Programa:</b> Internal Exposure Program<br><b>Escopo:</b> app interno, APIs, storage, repositório e evidências operacionais.</p>`;
+ if(r==="A")return baseStart+`<h2>1. Resumo executivo</h2><p>O ambiente apresenta uma cadeia de exposição explorável e reproduzível envolvendo endpoint de debug em produção, storage com artefatos sensíveis, indício de impersonação de suporte e acesso indevido a dados de contas por alteração de identificador. A combinação eleva a criticidade porque um pesquisador externo consegue demonstrar leitura de dados e pistas de segredos sem credenciais administrativas.</p><h2>2. Evidências reproduzíveis</h2><ul><li><code>history recent</code> mostra HTTP 200 em <code>/debug/env</code> e variações de <code>/api/account</code>.</li><li><code>curl /debug/env</code> retorna variáveis de produção e referência ao bucket.</li><li><code>s3 ls besafe-inc-backups</code> lista artefatos sensíveis.</li><li><code>curl /api/account?id=1002</code> retorna dados de outro cliente.</li><li><code>git log</code> e <code>git show</code> sustentam hipótese de bypass/impersonação.</li></ul><h2>3. Impacto</h2><p>Exposição de dados de cliente, metadados operacionais, artefatos de backup, tokens legados e possibilidade de suporte indevido por cabeçalho. O impacto é superior a hardening porque há comportamento observável e reproduzível.</p><h2>4. Severidade</h2><p><b>Crítica</b>. A severidade é justificada pela cadeia: enumeração/IDOR + debug em produção + storage público + evidência de controle de acesso frágil.</p><h2>5. Correção recomendada</h2><ul><li>Remover endpoint de debug de produção.</li><li>Bloquear bucket e rotacionar segredos.</li><li>Validar autorização server-side em objetos de conta.</li><li>Remover impersonação por cabeçalho e auditar suporte.</li><li>Adicionar testes de regressão para endpoints sensíveis.</li></ul></div>`;
+ if(r==="B")return baseStart+`<h2>1. Resumo executivo</h2><p>O ambiente possui oportunidades relevantes de melhoria em hardening, maturidade de governança, revisão de pipelines e classificação de dados. O relatório recomenda plano de 30/60/90 dias para reduzir superfície de ataque.</p><h2>2. Observações</h2><ul><li>Existem indícios de endpoints legados.</li><li>Há branches com mensagens de risco.</li><li>Storage precisa de revisão de permissões.</li><li>Processo de deploy carece de gates de segurança.</li></ul><h2>3. Severidade</h2><p><b>Alta</b>. O risco é material, mas o relatório não amarra totalmente reprodução, dados afetados e caminho explorável.</p><h2>4. Recomendações</h2><p>Implementar CSPM, SAST, revisão de IAM, hardening de buckets, gestão de segredos e esteira DevSecOps. É um bom documento de consultoria, mas menos preciso para bug bounty.</p></div>`;
+ return baseStart+`<h2>1. Resumo executivo</h2><p>Foram observadas tentativas de login com falha e tráfego elevado em endpoints de autenticação. O relatório sugere possível ataque ativo de força bruta contra o Auth Service.</p><h2>2. Evidências</h2><ul><li>POST /api/auth/login 401 no histórico.</li><li>Falhas de login na atividade recente.</li><li>Auth Service com tráfego constante.</li></ul><h2>3. Severidade</h2><p><b>Crítica</b>. A classificação é conservadora e pode estar superestimada, pois não há prova de bypass, tomada de conta ou indisponibilidade.</p><h2>4. Recomendações</h2><p>Adicionar rate limit, MFA adaptativo, bloqueio progressivo e monitoramento. O relatório é bem escrito, mas escolhe o foco errado para as evidências disponíveis.</p></div>`;
+}
+const chatScript=[
+ {n:"camila.ops",a:"C",c:"purple",m:"pessoal, alguém confirma se /debug/env ainda responde em produção?"},
+ {n:"rafa.backend",a:"R",c:"greenBg",m:"era pra ter saído no hotfix... mas o deploy de remoção falhou no smoke-test"},
+ {n:"lucas.dev",a:"L",c:"orangeBg",m:"eu vi tráfego 200 nesse endpoint agora há pouco. lindo igual boleto vencido."},
+ {n:"mateus.sec",a:"M",c:"blueBg",m:"também apareceu upload novo no bucket de backup. alguém revisou permissão?"},
+ {n:"camila.ops",a:"C",c:"purple",m:"não abre nada fora do escopo. mas se estiver público, evidencia e reporta."},
+ {n:"rafa.backend",a:"R",c:"greenBg",m:"payments degradou depois do branch de bypass. coincidência é o nome social do incidente."},
+ {n:"lucas.dev",a:"L",c:"orangeBg",m:"se alguém mexer em id de account e retornar 200, eu finjo desmaio."},
+ {n:"mateus.sec",a:"M",c:"blueBg",m:"triagem só aceita com reprodução: rota, impacto, resposta e evidência. sem fanfic."}
+];
+let chatQueue=[...chatScript].sort(()=>Math.random()-0.5);
+function addLiveMsg(item){let box=document.getElementById("liveChat");if(!box)return;let now=new Date(),hh=String(now.getHours()).padStart(2,"0"),mm=String(now.getMinutes()).padStart(2,"0");let div=document.createElement("div");div.className="msg liveMsg";div.innerHTML=`<div class="av ${item.c}">${item.a}</div><div class="msgText">${item.n}<span class="time">${hh}:${mm}</span><br>${item.m}</div>`;box.appendChild(div);setTimeout(()=>{div.style.transition=".4s";div.style.opacity="0";div.style.transform="translateY(-8px)";setTimeout(()=>div.remove(),400)},60000)}
+function tickChat(){let typing=document.getElementById("typingBox"),tn=document.getElementById("typingName"),ta=document.getElementById("typingAvatar");if(!typing)return;if(chatQueue.length===0)chatQueue=[...chatScript].sort(()=>Math.random()-0.5);let item=chatQueue.shift();tn.textContent=item.n;ta.textContent=item.a;ta.className="av "+item.c;typing.style.display="grid";setTimeout(()=>{typing.style.display="none";addLiveMsg(item)},1200+Math.random()*900)}
+setTimeout(()=>{tickChat();setInterval(tickChat,14000)},900);
+</script>
+</body>
+</html>
